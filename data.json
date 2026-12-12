@@ -1,6 +1,25 @@
 {
-  "updated_at": "2026-12-12 22:14",
-  "daily_picks": [],
+  "updated_at": "2026-12-12 22:24",
+  "daily_picks": [
+    {
+      "code": "01448",
+      "name": "福寿园",
+      "price": 2.64,
+      "lot_size": 500,
+      "entry_fee": 1320.0,
+      "buy_range": "$2.6 - $2.65",
+      "target_price": 3.04,
+      "expected_gain_pct": 15.2,
+      "stop_loss": 2.43,
+      "turnover_m": 0.0,
+      "div_yield": 0.0,
+      "tags": [
+        "貼近52週低位",
+        "冷門低關注度"
+      ],
+      "reason": "每手 500 股入場費約 $1,320，現價處於52週區間 33% 位置，建議 $2.6–$2.65 吸納，目標升至 $3.04（+15.2%）放貨。"
+    }
+  ],
   "dividend_portfolios": [
     {
       "id": "starter_10k",
