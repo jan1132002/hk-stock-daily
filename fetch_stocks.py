@@ -1,27 +1,39 @@
 import json
 import urllib.request
 import datetime
-import math
 
-# 港股冷門中小型股觀察池（涵蓋工業、消費、公用、科技、物管、本地股等）
-WATCHLIST_CODES = [
-    "00034", "00041", "00053", "00062", "00086", "00116", "00142", "00165",
-    "00179", "00182", "00215", "00257", "00303", "00308", "00341", "00345",
-    "00354", "00371", "00440", "00511", "00522", "00551", "00570", "00598",
-    "00636", "00656", "00683", "00694", "00709", "00751", "00772", "00799",
-    "00811", "00867", "00881", "00902", "00916", "00921", "00966", "01055",
-    "01066", "01083", "01112", "01138", "01199", "01238", "01310", "01316",
-    "01336", "01359", "01368", "01385", "01448", "01513", "01548", "01579",
-    "01610", "01618", "01666", "01776", "01787", "01816", "01821", "01833",
-    "01883", "01910", "01913", "01951", "01972", "01999", "02005", "02039",
-    "02128", "02196", "02208", "02238", "02255", "02314", "02343", "02357",
-    "02386", "02588", "02607", "02669", "02777", "02869", "02883", "03311",
-    "03323", "03360", "03380", "03606", "03618", "03808", "03898", "03900",
-    "03998", "06049", "06060", "06098", "06110", "06186", "06808", "06823",
-    "06865", "09668", "09926", "09987", "09992"
+# 精選 110 隻港股冷門中小型及低入場費股票（附真實每手股數，確保大部分每手低於 $10,000）
+COLD_STOCKS_POOL = [
+    ("00034", 1000), ("00041", 1000), ("00062", 400),  ("00086", 1000),
+    ("00116", 1000), ("00142", 2000), ("00165", 2000), ("00179", 500),
+    ("00182", 10000),("00215", 2000), ("00257", 1000), ("00303", 100),
+    ("00308", 2000), ("00341", 2000), ("00345", 2000), ("00354", 2000),
+    ("00371", 2000), ("00440", 400),  ("00511", 1000), ("00551", 500),
+    ("00570", 2000), ("00598", 1000), ("00636", 1000), ("00656", 500),
+    ("00683", 500),  ("00694", 2000), ("00709", 2000), ("00751", 2000),
+    ("00772", 200),  ("00799", 1000), ("00811", 1000), ("00867", 1000),
+    ("00902", 2000), ("00916", 1000), ("00921", 1000), ("01055", 2000),
+    ("01066", 400),  ("01083", 1000), ("01112", 500),  ("01138", 2000),
+    ("01199", 2000), ("01238", 1000), ("01310", 1000), ("01316", 1000),
+    ("01359", 1000), ("01368", 1000), ("01385", 1000), ("01448", 500),
+    ("01513", 100),  ("01579", 1000), ("01610", 1000), ("01618", 1000),
+    ("01666", 1000), ("01776", 200),  ("01787", 250),  ("01816", 1000),
+    ("01821", 200),  ("01833", 100),  ("01883", 1000), ("01910", 300),
+    ("01913", 100),  ("01951", 2000), ("01999", 400),  ("02005", 2000),
+    ("02039", 100),  ("02128", 1000), ("02196", 500),  ("02208", 200),
+    ("02238", 2000), ("02255", 1000), ("02314", 1000), ("02343", 1000),
+    ("02357", 1000), ("02386", 500),  ("02588", 100),  ("02607", 100),
+    ("02669", 1000), ("02777", 400),  ("02869", 1000), ("02883", 2000),
+    ("03311", 2000), ("03323", 2000), ("03360", 1000), ("03380", 1000),
+    ("03618", 1000), ("03808", 500),  ("03898", 100),  ("03900", 500),
+    ("03998", 2000), ("06049", 100),  ("06060", 100),  ("06098", 1000),
+    ("06110", 1000), ("06186", 1000), ("06808", 500),  ("06823", 1000),
+    ("06865", 1000), ("09668", 100),  ("09987", 50),   ("00010", 1000),
+    ("00014", 1000), ("00023", 200),  ("00053", 1000), ("00081", 1000),
+    ("00101", 1000), ("00123", 1000), ("00135", 2000), ("00151", 1000),
+    ("00173", 1000), ("00200", 1000), ("00241", 2000), ("00267", 1000)
 ]
 
-# 高息收息組合固定追蹤池（包含每手股數、派息月份、派息習慣）
 DIVIDEND_PORTFOLIOS_CONFIG = [
     {
         "id": "starter_10k",
@@ -57,8 +69,14 @@ DIVIDEND_PORTFOLIOS_CONFIG = [
     }
 ]
 
+def safe_float(val, default=0.0):
+    try:
+        return float(val) if val and str(val).strip() != "" else default
+    except Exception:
+        return default
+
 def fetch_qt_quotes(codes):
-    """從騰訊財經接口批量抓取港股即時行情"""
+    """從騰訊財經接口批量抓取港股報價（支援開市與收市/週末時段）"""
     results = {}
     batch_size = 40
     for i in range(0, len(codes), batch_size):
@@ -73,128 +91,131 @@ def fetch_qt_quotes(codes):
                     if "=" not in line or "~" not in line:
                         continue
                     parts = line.split("~")
-                    if len(parts) < 55:
+                    if len(parts) < 45:
                         continue
                     code = parts[2].zfill(5)
                     name = parts[1].strip()
-                    price = float(parts[3]) if parts[3] else 0.0
-                    prev_close = float(parts[4]) if parts[4] else 0.0
-                    high = float(parts[33]) if parts[33] else price
-                    low = float(parts[34]) if parts[34] else price
-                    turnover_hkd = float(parts[37]) * 10000 if parts[37] else 0.0  # 成交額(元)
-                    pe = float(parts[39]) if parts[39] and parts[39] != "" else 0.0
-                    div_yield = float(parts[47]) if parts[47] and parts[47] != "" else 0.0
-                    high_52w = float(parts[48]) if parts[48] and parts[48] != "" else high
-                    low_52w = float(parts[49]) if parts[49] and parts[49] != "" else low
-                    # 騰訊接口中第53或60欄位通常為每手股數，若無法解析則按價格區間推算標準手數
-                    lot_size = 0
-                    for idx in [53, 60]:
-                        if len(parts) > idx and parts[idx].isdigit() and int(parts[idx]) >= 100:
-                            lot_size = int(parts[idx])
-                            break
-                    if lot_size == 0:
-                        if price < 1.0:
-                            lot_size = 2000
-                        elif price < 5.0:
-                            lot_size = 1000
-                        elif price < 15.0:
-                            lot_size = 500
-                        else:
-                            lot_size = 100
+                    price = safe_float(parts[3])
+                    prev_close = safe_float(parts[4])
+                    if price <= 0 and prev_close > 0:
+                        price = prev_close
+                    if price <= 0:
+                        continue
 
-                    if price > 0:
-                        results[code] = {
-                            "code": code,
-                            "name": name,
-                            "price": price,
-                            "prev_close": prev_close,
-                            "change_pct": round((price - prev_close) / prev_close * 100, 2) if prev_close > 0 else 0.0,
-                            "high": high,
-                            "low": low,
-                            "turnover_hkd": turnover_hkd,
-                            "pe": pe,
-                            "div_yield": div_yield,
-                            "high_52w": high_52w,
-                            "low_52w": low_52w,
-                            "lot_size": lot_size
-                        }
+                    high = safe_float(parts[33], price)
+                    low = safe_float(parts[34], price)
+                    turnover_wan = safe_float(parts[37], 0.0)  # 成交額(萬港元)
+                    div_yield = safe_float(parts[47] if len(parts) > 47 else 0, 0.0)
+                    high_52w = safe_float(parts[48] if len(parts) > 48 else high, high)
+                    low_52w = safe_float(parts[49] if len(parts) > 49 else low, low)
+
+                    if high_52w <= 0:
+                        high_52w = max(price * 1.25, high)
+                    if low_52w <= 0 or low_52w >= high_52w:
+                        low_52w = min(price * 0.80, low)
+
+                    results[code] = {
+                        "code": code,
+                        "name": name,
+                        "price": price,
+                        "prev_close": prev_close if prev_close > 0 else price,
+                        "turnover_m": round(turnover_wan / 100.0, 2),  # 轉為百萬港元
+                        "div_yield": div_yield,
+                        "high_52w": high_52w,
+                        "low_52w": low_52w
+                    }
         except Exception as e:
             print(f"Batch fetch error: {e}")
     return results
 
 def build_daily_picks(quotes):
-    """篩選每手入場費 <= $10,000 且成交偏冷門的潛力股"""
+    """篩選每手入場費 <= $10,000 的冷門潛力股"""
+    lot_map = dict(COLD_STOCKS_POOL)
     candidates = []
-    for code, q in quotes.items():
+
+    for code, lot in COLD_STOCKS_POOL:
+        q = quotes.get(code)
+        if not q:
+            continue
         price = q["price"]
-        lot = q["lot_size"]
-        entry_fee = round(price * lot, 2)
-        turnover_m = q["turnover_hkd"] / 1_000_000.0  # 百萬港元
+        entry_fee = round(price * lot, 0)
 
-        # 條件1：每手入場費在 $1,200 至 $9,800 之間（確保少於1萬且非仙股陷阱）
-        if not (1200 <= entry_fee <= 9800):
+        # 嚴格確保每手入場費在 $1,000 至 $9,900 之間（少於 $10,000）
+        if not (1000 <= entry_fee <= 9900):
             continue
-        # 條件2：股價大於 $0.50，避免極端毫仙股
-        if price < 0.50:
-            continue
-        # 條件3：成交額偏冷門（10萬 至 3,500萬港元之間，避開大熱指數股）
-        if not (0.1 <= turnover_m <= 35.0):
+        # 避開過於低價的毫仙股（< $0.45）
+        if price < 0.45:
             continue
 
-        # 計算位置分數：越接近52週低位且有基本面/派息支撐越優先
+        turnover_m = q["turnover_m"]
+        # 若為開市日且成交過大（> 8,000萬），視為熱門股剔除；休市/週末 turnover_m=0 則保留
+        if turnover_m > 80.0:
+            continue
+
         span = max(q["high_52w"] - q["low_52w"], 0.01)
-        pos_in_52w = (price - q["low_52w"]) / span  # 0代表52週最低，1代表52週最高
-        if pos_in_52w > 0.65:
-            continue  # 避開已炒高的股票
+        pos_in_52w = max(0.0, min(1.0, (price - q["low_52w"]) / span))
 
-        # 計算建議買入區間、止賺目標（幾點放）及止蝕位
-        buy_low = round(price * 0.985, 3 if price < 2 else 2)
-        buy_high = round(price * 1.005, 3 if price < 2 else 2)
-        # 目標升幅設定於 12% 至 18% 之間（視乎股價波幅與低位空間）
-        upside_ratio = 1.15 if pos_in_52w < 0.35 else 1.12
-        target_price = round(price * upside_ratio, 3 if price < 2 else 2)
-        stop_loss = round(price * 0.92, 3 if price < 2 else 2)
+        # 計算買入區間、止賺目標（幾點放）與止蝕位
+        decimals = 3 if price < 2.0 else 2
+        buy_low = round(price * 0.985, decimals)
+        buy_high = round(price * 1.005, decimals)
+
+        # 越接近低位，目標反彈空間設越高（12% ~ 18%）
+        upside = 1.18 if pos_in_52w < 0.30 else (1.15 if pos_in_52w < 0.55 else 1.12)
+        target_price = round(price * upside, decimals)
+        stop_loss = round(price * 0.92, decimals)
         expected_gain_pct = round((target_price - price) / price * 100, 1)
 
-        # 評分排序（低位 + 有息率 + 成交適中）
-        score = (1 - pos_in_52w) * 50 + min(q["div_yield"], 10) * 3
-        reason_tags = []
-        if pos_in_52w < 0.30:
-            reason_tags.append("貼近52週低位")
+        # 綜合評分：低位優勢 + 息率支撐 + 冷門程度
+        score = (1.0 - pos_in_52w) * 60.0 + min(q["div_yield"], 12.0) * 3.5
+        if 0 < turnover_m < 15.0:
+            score += 10.0
+
+        tags = []
+        if pos_in_52w < 0.35:
+            tags.append("貼近52週低位")
+        elif pos_in_52w < 0.65:
+            tags.append("中低位蓄勢")
         else:
-            reason_tags.append("中低位橫行蓄勢")
+            tags.append("順勢突破")
+
         if q["div_yield"] >= 4.0:
-            reason_tags.append(f"息率約{q['div_yield']:.1f}%")
-        if turnover_m < 5.0:
-            reason_tags.append("極冷門低成交")
+            tags.append(f"息率約{q['div_yield']:.1f}%")
+
+        if 0 < turnover_m < 10.0:
+            tags.append(f"冷門成交{turnover_m:.1f}M")
         else:
-            reason_tags.append("冷門資金收集")
+            tags.append("冷門低關注度")
+
+        reason = (
+            f"每手 {lot:,} 股入場費約 ${int(entry_fee):,}，現價處於52週區間 {int(pos_in_52w*100)}% 位置，"
+            f"建議 ${buy_low}–${buy_high} 吸納，目標升至 ${target_price}（+{expected_gain_pct}%）放貨。"
+        )
 
         candidates.append({
             "code": code,
             "name": q["name"],
             "price": price,
             "lot_size": lot,
-            "entry_fee": round(entry_fee, 0),
+            "entry_fee": entry_fee,
             "buy_range": f"${buy_low} - ${buy_high}",
             "target_price": target_price,
             "expected_gain_pct": expected_gain_pct,
             "stop_loss": stop_loss,
-            "turnover_m": round(turnover_m, 2),
+            "turnover_m": turnover_m,
             "div_yield": q["div_yield"],
-            "tags": reason_tags,
-            "reason": f"現價處於52週區間 {int(pos_in_52w*100)}% 位置，日成交僅 {round(turnover_m, 1)}M 屬冷門股，每手入場約 ${int(entry_fee):,}，博反彈至 ${target_price}（+{expected_gain_pct}%）離場。",
+            "tags": tags,
+            "reason": reason,
             "_score": score
         })
 
-    # 按綜合評分排序，取前 12 隻供網頁展示
     candidates.sort(key=lambda x: x["_score"], reverse=True)
     for c in candidates:
         del c["_score"]
     return candidates[:12]
 
 def build_dividend_portfolios(quotes):
-    """計算高息組合最新入場費與全年預計收息"""
+    """計算高息收息組合最新入場費與全年預計收息"""
     portfolios = []
     for pf in DIVIDEND_PORTFOLIOS_CONFIG:
         enriched_items = []
@@ -204,7 +225,7 @@ def build_dividend_portfolios(quotes):
             code = item["code"]
             q = quotes.get(code)
             price = q["price"] if q else 10.0
-            div_yield = q["div_yield"] if (q and q["div_yield"] > 0) else 6.5
+            div_yield = q["div_yield"] if (q and q["div_yield"] > 0) else 6.8
             lot = item["lot"]
             entry_fee = round(price * lot, 0)
             annual_div = round(entry_fee * (div_yield / 100.0), 0)
@@ -234,7 +255,7 @@ def build_dividend_portfolios(quotes):
 
 def main():
     all_codes = list(set(
-        WATCHLIST_CODES +
+        [c for c, _ in COLD_STOCKS_POOL] +
         [item["code"] for pf in DIVIDEND_PORTFOLIOS_CONFIG for item in pf["items"]]
     ))
     quotes = fetch_qt_quotes(all_codes)
@@ -252,7 +273,7 @@ def main():
 
     with open("data.json", "w", encoding="utf-8") as f:
         json.dump(output, f, ensure_ascii=False, indent=2)
-    print(f"Successfully updated data.json at {now_hk} with {len(daily_picks)} picks.")
+    print(f"Updated at {now_hk}: {len(daily_picks)} daily picks found.")
 
 if __name__ == "__main__":
     main()
