@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>港股每日冷門精選 & 高息收息組合</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang HK", "Microsoft JhengHei", sans-serif; background-color: #0f172a; color: #f8fafc; }
+    .card { background-color: #1e293b; border: 1px solid #334155; }
+    .tab-active { background-color: #2563eb; color: #ffffff; }
+    .tab-inactive { background-color: #1e293b; color: #94a3b8; }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+
+  <!-- 頂部標題欄 -->
+  <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-20 px-4 py-4">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <h1 class="text-xl font-bold text-white tracking-wide">📈 港股每日冷門精選 & 收息工具</h1>
+        <p class="text-xs text-slate-400 mt-0.5">專注 $10,000 以下低入場費冷門股 · 自動計算目標放貨位與收息</p>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span id="update-time" class="bg-slate-800 text-emerald-400 px-3 py-1.5 rounded-full border border-slate-700">
+          載入最新數據中...
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 pt-5">
+    <!-- 兩大分頁切換 -->
+    <div class="grid grid-cols-2 gap-2 p-1 bg-slate-900 rounded-xl border border-slate-800 mb-6">
+      <button id="btn-tab-daily" onclick="switchTab('daily')" class="tab-active py-2.5 px-4 rounded-lg font-semibold text-sm transition">
+        🎯 今日冷門精選 ($1萬以下)
+      </button>
+      <button id="btn-tab-dividend" onclick="switchTab('dividend')" class="tab-inactive py-2.5 px-4 rounded-lg font-semibold text-sm transition">
+        💰 高息收息組合
+      </button>
+    </div>
+
+    <!-- 分頁一：今日冷門精選 -->
+    <section id="section-daily">
+      <!-- 預算篩選列 -->
+      <div class="card rounded-xl p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-sm text-slate-300 font-medium">每手入場費上限：</span>
+          <button onclick="filterBudget(10000)" id="bg-10000" class="budget-btn bg-blue-600 text-white text-xs px-3 py-1.5 rounded-lg font-medium">$10,000 以下</button>
+          <button onclick="filterBudget(8000)" id="bg-8000" class="budget-btn bg-slate-800 text-slate-300 text-xs px-3 py-1.5 rounded-lg font-medium">$8,000 以下</button>
+          <button onclick="filterBudget(5000)" id="bg-5000" class="budget-btn bg-slate-800 text-slate-300 text-xs px-3 py-1.5 rounded-lg font-medium">$5,000 以下</button>
+        </div>
+        <div class="text-xs text-slate-400">
+          符合條件：<span id="pick-count" class="text-white font-bold">0</span> 隻
+        </div>
+      </div>
+
+      <!-- 股票卡片網格 -->
+      <div id="daily-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- 分頁二：高息收息組合 -->
+    <section id="section-dividend" class="hidden">
+      <!-- 自訂預算試算器 -->
+      <div class="card rounded-xl p-4 mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-white">🧮 自訂本金試算（自動分配整手股數）</h2>
+            <p class="text-xs text-slate-400 mt-0.5">輸入你想投入的總資金，系統自動計算可買手數及預計全年總收息</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-sm text-slate-300">HK$</span>
+            <input type="number" id="custom-capital" value="25000" step="1000" min="3000"
+              class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white w-32 focus:outline-none focus:border-blue-500" />
+            <button onclick="renderDividendPortfolios()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-4 py-2 rounded-lg">
+              立即計算
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="dividend-list" class="space-y-6"></div>
+    </section>
+  </main>
+
+  <script>
+    let appData = null;
+    let currentMaxBudget = 10000;
+
+    // 讀取最新 data.json（附帶時間戳記防止瀏覽器緩存舊數據）
+    async function loadData() {
+      try {
+        const res = await fetch(`data.json?t=${Date.now()}`);
+        if (!res.ok) throw new Error("無法讀取 data.json");
+        appData = await res.json();
+        document.getElementById("update-time").textContent = `自動更新：${appData.updated_at} (HKT)`;
+        renderDailyPicks();
+        renderDividendPortfolios();
+      } catch (err) {
+        document.getElementById("update-time").textContent = "等待首次數據生成 (請執行 GitHub Actions)";
+        document.getElementById("daily-grid").innerHTML = `
+          <div class="col-span-full card rounded-xl p-6 text-center text-slate-300 text-sm">
+            尚未偵測到 <code class="text-amber-400">data.json</code>。請到 GitHub 倉庫的 <b>Actions</b> 分頁點擊 <b>Run workflow</b> 執行一次抓數腳本，重新整理本頁即可顯示最新港股名單。
+          </div>`;
+      }
+    }
+
+    function switchTab(tab) {
+      const isDaily = tab === "daily";
+      document.getElementById("section-daily").classList.toggle("hidden", !isDaily);
+      document.getElementById("section-dividend").classList.toggle("hidden", isDaily);
+      document.getElementById("btn-tab-daily").className = isDaily ? "tab-active py-2.5 px-4 rounded-lg font-semibold text-sm transition" : "tab-inactive py-2.5 px-4 rounded-lg font-semibold text-sm transition";
+      document.getElementById("btn-tab-dividend").className = !isDaily ? "tab-active py-2.5 px-4 rounded-lg font-semibold text-sm transition" : "tab-inactive py-2.5 px-4 rounded-lg font-semibold text-sm transition";
+    }
+
+    function filterBudget(maxVal) {
+      currentMaxBudget = maxVal;
+      document.querySelectorAll(".budget-btn").forEach(btn => {
+        btn.className = "budget-btn bg-slate-800 text-slate-300 text-xs px-3 py-1.5 rounded-lg font-medium";
+      });
+      document.getElementById(`bg-${maxVal}`).className = "budget-btn bg-blue-600 text-white text-xs px-3 py-1.5 rounded-lg font-medium";
+      renderDailyPicks();
+    }
+
+    function renderDailyPicks() {
+      if (!appData || !appData.daily_picks) return;
+      const filtered = appData.daily_picks.filter(s => s.entry_fee <= currentMaxBudget);
+      document.getElementById("pick-count").textContent = filtered.length;
+
+      const grid = document.getElementById("daily-grid");
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full card rounded-xl p-6 text-center text-slate-400 text-sm">目前沒有每手入場費低於 $${currentMaxBudget.toLocaleString()} 的股票，請放寬上限。</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(s => {
+        const profitPerLot = Math.round((s.target_price - s.price) * s.lot_size);
+        const tagsHtml = (s.tags || []).map(t => `<span class="bg-slate-800 text-sky-300 border border-slate-700 text-[11px] px-2 py-0.5 rounded">${t}</span>`).join("");
+        return `
+          <div class="card rounded-xl p-4 flex flex-col justify-between hover:border-blue-500/60 transition">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-xs font-mono text-amber-400 font-bold">${s.code}.HK</span>
+                  <h3 class="text-lg font-bold text-white leading-tight">${s.name}</h3>
+                </div>
+                <div class="text-right">
+                  <div class="text-xs text-slate-400">每手入場費</div>
+                  <div class="text-lg font-extrabold text-emerald-400">$${Number(s.entry_fee).toLocaleString()}</div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5 mt-2.5">${tagsHtml}</div>
+
+              <div class="grid grid-cols-3 gap-2 bg-slate-900/80 rounded-lg p-3 mt-3 border border-slate-800 text-center">
+                <div>
+                  <div class="text-[11px] text-slate-400">現價 / 買入區間</div>
+                  <div class="text-sm font-bold text-white mt-0.5">$${s.price}</div>
+                  <div class="text-[10px] text-slate-400">${s.buy_range}</div>
+                </div>
+                <div class="border-x border-slate-800">
+                  <div class="text-[11px] text-amber-300 font-semibold">🎯 幾點先放</div>
+                  <div class="text-sm font-extrabold text-amber-400 mt-0.5">$${s.target_price}</div>
+                  <div class="text-[10px] text-emerald-400">+${s.expected_gain_pct}% (每手賺$${profitPerLot})</div>
+                </div>
+                <div>
+                  <div class="text-[11px] text-slate-400">止蝕防守位</div>
+                  <div class="text-sm font-bold text-rose-400 mt-0.5">$${s.stop_loss}</div>
+                  <div class="text-[10px] text-slate-400">每手 ${s.lot_size} 股</div>
+                </div>
+              </div>
+
+              <p class="text-xs text-slate-300 mt-3 leading-relaxed">${s.reason}</p>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderDividendPortfolios() {
+      if (!appData || !appData.dividend_portfolios) return;
+      const customCap = Number(document.getElementById("custom-capital").value) || 25000;
+      const container = document.getElementById("dividend-list");
+
+      container.innerHTML = appData.dividend_portfolios.map(pf => {
+        // 根據自訂本金平均分配各隻成分股可買手數
+        const perStockBudget = customCap / pf.items.length;
+        let simTotalCost = 0;
+        let simTotalDiv = 0;
+
+        const rowsHtml = pf.items.map(item => {
+          const lotsCanBuy = Math.max(1, Math.floor(perStockBudget / item.entry_fee));
+          const cost = lotsCanBuy * item.entry_fee;
+          const div = lotsCanBuy * item.annual_div;
+          simTotalCost += cost;
+          simTotalDiv += div;
+
+          return `
+            <tr class="border-b border-slate-800/80 text-xs">
+              <td class="py-2.5 pr-2">
+                <div class="font-bold text-white">${item.name}</div>
+                <div class="text-slate-400 font-mono">${item.code}.HK · ${item.lot_size}股/手</div>
+              </td>
+              <td class="py-2.5 text-right text-slate-200">$${item.price}</td>
+              <td class="py-2.5 text-right font-semibold text-emerald-400">$${Number(item.entry_fee).toLocaleString()}</td>
+              <td class="py-2.5 text-right text-amber-400 font-bold">${item.div_yield}%</td>
+              <td class="py-2.5 text-right text-slate-300">${item.months}</td>
+              <td class="py-2.5 text-right text-sky-300 font-semibold">${lotsCanBuy} 手 ($${Number(cost).toLocaleString()})</td>
+            </tr>
+          `;
+        }).join("");
+
+        const simYield = simTotalCost > 0 ? (simTotalDiv / simTotalCost * 100).toFixed(2) : "0.00";
+
+        return `
+          <div class="card rounded-xl p-5">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+              <div>
+                <h3 class="text-lg font-bold text-white">${pf.name}</h3>
+                <p class="text-xs text-slate-400 mt-0.5">${pf.desc}</p>
+              </div>
+              <div class="flex flex-wrap gap-3 bg-slate-900 px-4 py-2.5 rounded-xl border border-slate-800">
+                <div>
+                  <div class="text-[11px] text-slate-400">基本1手全包入場費</div>
+                  <div class="text-base font-extrabold text-white">$${Number(pf.total_entry).toLocaleString()}</div>
+                </div>
+                <div class="border-l border-slate-800 pl-3">
+                  <div class="text-[11px] text-slate-400">全年預計收息</div>
+                  <div class="text-base font-extrabold text-emerald-400">$${Number(pf.total_annual_div).toLocaleString()} (${pf.avg_yield}%)</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto mt-3">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="text-[11px] text-slate-400 border-b border-slate-800">
+                    <th class="py-2">股票名稱</th>
+                    <th class="py-2 text-right">現價</th>
+                    <th class="py-2 text-right">1手入場費</th>
+                    <th class="py-2 text-right">股息率</th>
+                    <th class="py-2 text-right">派息月份</th>
+                    <th class="py-2 text-right text-sky-400">按$${customCap.toLocaleString()}本金配置</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+
+            <div class="mt-3 bg-slate-900/70 rounded-lg px-3 py-2 text-xs text-slate-300 flex flex-wrap justify-between items-center gap-2">
+              <span>按你輸入的 <b>$${customCap.toLocaleString()}</b> 本金試算實際動用：<b>$${simTotalCost.toLocaleString()}</b></span>
+              <span class="text-emerald-400 font-bold">預計全年收息：$${simTotalDiv.toLocaleString()}（平均息率 ${simYield}%）</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
