@@ -1,25 +1,6 @@
 {
-  "updated_at": "2026-12-21 10:15",
+  "updated_at": "2026-12-21 13:28",
   "daily_picks": [
-    {
-      "code": "00034",
-      "name": "九龙建业",
-      "price": 3.62,
-      "lot_size": 1000,
-      "entry_fee": 3620.0,
-      "buy_range": "$3.57 - $3.64",
-      "target_price": 4.27,
-      "expected_gain_pct": 18.0,
-      "stop_loss": 3.33,
-      "turnover_m": 0.0,
-      "div_yield": 6.63,
-      "tags": [
-        "貼近52週低位",
-        "息率約6.6%",
-        "冷門低關注度"
-      ],
-      "reason": "每手 1,000 股入場費約 $3,620，現價處於52週區間 16% 位置，建議 $3.57–$3.64 吸納，目標升至 $4.27（+18.0%）放貨。"
-    },
     {
       "code": "01448",
       "name": "福寿园",
@@ -44,17 +25,17 @@
       "id": "starter_10k",
       "name": "$1萬入門收息包",
       "desc": "適合小額資金起步，嚴選入場門檻低且派息穩定的公用及通訊股",
-      "total_entry": 17140.0,
+      "total_entry": 17115.0,
       "total_annual_div": 1037.0,
-      "avg_yield": 6.05,
+      "avg_yield": 6.06,
       "items": [
         {
           "code": "06823",
           "name": "香港电讯-SS",
-          "price": 11.95,
+          "price": 11.94,
           "lot_size": 1000,
-          "entry_fee": 11950.0,
-          "div_yield": 6.92,
+          "entry_fee": 11940.0,
+          "div_yield": 6.93,
           "annual_div": 827.0,
           "months": "4月 / 9月"
         },
@@ -71,10 +52,10 @@
         {
           "code": "01883",
           "name": "中信国际电讯",
-          "price": 2.29,
+          "price": 2.275,
           "lot_size": 1000,
-          "entry_fee": 2290.0,
-          "div_yield": 7.86,
+          "entry_fee": 2275.0,
+          "div_yield": 7.91,
           "annual_div": 180.0,
           "months": "5月 / 9月"
         }
@@ -84,47 +65,47 @@
       "id": "balanced_25k",
       "name": "$2.5萬雙引擎高息組合",
       "desc": "結合內銀高息與本地電訊收息股，兼顧抗跌力與高現金流",
-      "total_entry": 49510.0,
+      "total_entry": 49180.0,
       "total_annual_div": 3062.0,
-      "avg_yield": 6.18,
+      "avg_yield": 6.23,
       "items": [
         {
           "code": "00939",
           "name": "建设银行",
-          "price": 10.07,
+          "price": 10.04,
           "lot_size": 1000,
-          "entry_fee": 10070.0,
-          "div_yield": 4.67,
+          "entry_fee": 10040.0,
+          "div_yield": 4.68,
           "annual_div": 470.0,
           "months": "7月 / 1月"
         },
         {
           "code": "03988",
           "name": "中国银行",
-          "price": 5.87,
+          "price": 5.82,
           "lot_size": 1000,
-          "entry_fee": 5870.0,
-          "div_yield": 4.68,
+          "entry_fee": 5820.0,
+          "div_yield": 4.72,
           "annual_div": 275.0,
           "months": "7月 / 1月"
         },
         {
           "code": "06823",
           "name": "香港电讯-SS",
-          "price": 11.95,
+          "price": 11.94,
           "lot_size": 1000,
-          "entry_fee": 11950.0,
-          "div_yield": 6.92,
+          "entry_fee": 11940.0,
+          "div_yield": 6.93,
           "annual_div": 827.0,
           "months": "4月 / 9月"
         },
         {
           "code": "00883",
           "name": "中国海洋石油",
-          "price": 21.62,
+          "price": 21.38,
           "lot_size": 1000,
-          "entry_fee": 21620.0,
-          "div_yield": 6.89,
+          "entry_fee": 21380.0,
+          "div_yield": 6.97,
           "annual_div": 1490.0,
           "months": "6月 / 10月"
         }
@@ -134,36 +115,36 @@
       "id": "quarterly_50k",
       "name": "$5萬季季有息收組合",
       "desc": "分散配置於能源、基建、銀行及地產信託，全年多個月份均有股息落袋",
-      "total_entry": 94001.0,
-      "total_annual_div": 5523.0,
-      "avg_yield": 5.88,
+      "total_entry": 93608.0,
+      "total_annual_div": 5527.0,
+      "avg_yield": 5.9,
       "items": [
         {
           "code": "00941",
           "name": "中国移动",
-          "price": 77.65,
+          "price": 77.5,
           "lot_size": 500,
-          "entry_fee": 38825.0,
-          "div_yield": 6.97,
-          "annual_div": 2706.0,
+          "entry_fee": 38750.0,
+          "div_yield": 6.99,
+          "annual_div": 2709.0,
           "months": "6月 / 9月"
         },
         {
           "code": "00006",
           "name": "电能实业",
-          "price": 61.7,
+          "price": 61.5,
           "lot_size": 500,
-          "entry_fee": 30850.0,
-          "div_yield": 4.57,
-          "annual_div": 1410.0,
+          "entry_fee": 30750.0,
+          "div_yield": 4.59,
+          "annual_div": 1411.0,
           "months": "5月 / 9月"
         },
         {
           "code": "00823",
           "name": "领展房产基金",
-          "price": 38.66,
+          "price": 38.68,
           "lot_size": 100,
-          "entry_fee": 3866.0,
+          "entry_fee": 3868.0,
           "div_yield": 6.59,
           "annual_div": 255.0,
           "months": "7月 / 12月"
@@ -171,10 +152,10 @@
         {
           "code": "01088",
           "name": "中国神华",
-          "price": 40.92,
+          "price": 40.48,
           "lot_size": 500,
-          "entry_fee": 20460.0,
-          "div_yield": 5.63,
+          "entry_fee": 20240.0,
+          "div_yield": 5.69,
           "annual_div": 1152.0,
           "months": "7月"
         }
