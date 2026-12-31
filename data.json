@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-31 15:55",
+  "updated_at": "2026-12-31 20:37",
   "daily_picks": [
     {
       "code": "01448",
@@ -145,7 +145,7 @@
           "price": 39.78,
           "lot_size": 100,
           "entry_fee": 3978.0,
-          "div_yield": 6.41,
+          "div_yield": 6.4,
           "annual_div": 255.0,
           "months": "7月 / 12月"
         },
